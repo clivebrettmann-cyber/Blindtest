@@ -4,18 +4,27 @@
 <style>
 :root{color-scheme:dark;--bg:#1b1446;--panel:#2a2163;--txt:#fff7e8;--a:#ffcf3f;--b:#4fe0d0;--hot:#ff5d8f}
 body{margin:0;background:var(--bg);color:var(--txt);font:17px 'Bricolage Grotesque',system-ui,sans-serif}
-main{max-width:640px;margin:auto;padding:20px;text-align:center}
+main{max-width:1100px;margin:auto;padding:20px;text-align:center}
 h1{font-size:2.4rem;margin:8px 0}h2{font-size:1.8rem;min-height:2.4em}
 button,input{font:inherit;border:0;border-radius:10px;padding:12px 16px;margin:5px}
 button{background:var(--a);color:#1b1446;font-weight:800;cursor:pointer}
 input{width:80%}
 section{display:none}section.on{display:block}
-.scores{display:flex;gap:10px}.scores div{flex:1;background:var(--panel);border-radius:14px;padding:10px;border-bottom:6px solid var(--a)}
-.scores div+div{border-color:var(--b)}.scores b{display:block;font-size:3rem}
+.scores{display:flex;gap:10px}.scores>div{flex:1;background:var(--panel);border-radius:14px;padding:10px;border-bottom:6px solid var(--a)}
+.scores>div+div{border-color:var(--b)}.scores b{display:block;font-size:3rem}
 #disc{width:190px;height:190px;margin:16px auto;border-radius:50%;background:repeating-radial-gradient(#0d0926 0 6px,#241a58 7px 9px);border:6px solid var(--hot);background-size:cover}
 .spin{animation:s 2s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 small{opacity:.8;display:block;margin:8px}
+.won{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-content:flex-start;min-height:80px;margin-top:8px}
+.won figure{margin:0;width:72px;font-size:.7rem}.won img{width:72px;height:72px;border-radius:10px}
+.rec{background:var(--hot);animation:p 1s infinite}@keyframes p{50%{box-shadow:0 0 0 10px #ff5d8f55}}
+.scores>div{min-width:0}@media(prefers-reduced-motion:reduce){.rec{animation:none}}
+@media(min-width:700px){#game.on{display:grid;grid-template-columns:1fr 2fr 1fr;gap:16px;align-items:start}
+.scores{display:contents}.scores>div{grid-row:1}.scores>div:first-child{grid-column:1}.scores>div:last-child{grid-column:3}#center{grid-column:2;grid-row:1}}
+.av svg{width:96px;height:96px}#pick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#pick button{background:var(--panel);color:var(--txt);padding:6px;margin:0;width:98px;font-size:.75rem;border:3px solid transparent}
+#pick button svg{width:76px;height:76px}#pick button.sel{border-color:var(--a)}#pick button:disabled{opacity:.3}
 </style></head><body><main>
 <h1>Blind test</h1>
 
@@ -30,21 +39,25 @@ small{opacity:.8;display:block;margin:8px}
 <progress id="bar" max="100" value="0" style="width:80%"></progress><br>
 <button id="eName" hidden>Dire mon prénom</button><br>
 <input id="name" placeholder="Prénom (corrige si besoin)" hidden>
+<div id="pick"></div>
 <button id="eOk" hidden>Valider</button>
 </section>
 
 <section id="menu"><p>Choisissez un thème. 10 titres par manche.</p><label>Difficulté : <b id="lvlName"></b><input type="range" id="lvl" min="0" max="2" value="0" style="width:90%"></label>
 <div id="themes"></div>
+<label><input type="checkbox" id="learn" checked style="width:auto"> Apprendre les voix pendant la partie</label><br>
 <label><input type="checkbox" id="buzz" style="width:auto"> Mode buzzer (touches A et L) : plus fiable</label></section>
 
 <section id="game">
-<div class="scores"><div><span id="n0"></span><b id="s0">0</b></div><div><span id="n1"></span><b id="s1">0</b></div></div>
+<div class="scores"><div><div class="av" id="a0"></div><span id="n0"></span><b id="s0">0</b><div class="won" id="w0"></div></div><div><div class="av" id="a1"></div><span id="n1"></span><b id="s1">0</b><div class="won" id="w1"></div></div></div>
+<div id="center">
 <div id="disc"></div>
 <h2 id="msg"></h2><small id="heard"></small>
 <div id="who" hidden><p>Qui a répondu ?</p><button data-p="0"></button><button data-p="1"></button></div>
 <div id="buzzBtns" hidden><button data-b="0"></button><button data-b="1"></button></div>
-<button id="ok">Compter une réponse</button><button id="skip">Passer</button><button id="back">Thèmes</button><button id="stop" style="background:var(--hot)">Arrêter le blind test</button>
+<button id="skip">Passer</button><button id="back">Thèmes</button><button id="stop" style="background:var(--hot)">Arrêter le blind test</button>
 <small>Extraits fournis par <a id="dz" href="https://www.deezer.com" target="_blank" rel="noopener" style="color:inherit">Deezer</a></small>
+</div>
 </section>
 <section id="end"><h2 id="final"></h2><p id="detail"></p><button id="again">Nouvelle partie</button></section>
 <small id="err" role="alert"></small>
@@ -257,14 +270,17 @@ function profile(fr){
 const dist=(v,r)=>Math.abs(v.p-r.p)*3+Math.sqrt(v.c.reduce((a,x,i)=>a+((x-r.c[i])/r.sd[i])**2,0)/12);
 let last=[];
 function whoSpoke(){
- const recent=buf.filter(x=>x.at>Date.now()-1800).sort((a,b)=>b.vol-a.vol);
+ const recent=buf.filter(x=>x.at>Date.now()-3000).sort((a,b)=>b.vol-a.vol);
  last=recent.slice(0,Math.max(4,Math.ceil(recent.length*.6)));
  const v=profile(last);if(!v)return null;
- const d=players.map(p=>dist(v,p.voice));
- return Math.abs(d[0]-d[1])<.25?null:d[0]<d[1]?0:1;
+ const d=players.map(p=>{const x=[p.voice,...p.samples].map(r=>dist(v,{...r,sd:p.voice.sd})).sort((a,b)=>a-b);return x.length>1?(x[0]+x[1])/2:x[0]});
+ return Math.abs(d[0]-d[1])<.12?null:d[0]<d[1]?0:1;
 }
-// Une réponse attribuée à la main enrichit la voix du joueur
-function learn(i){if(last.length>=4){players[i].voice=profile(players[i].voice.fr.concat(last).slice(-300))}last=[]}
+function learn(i){
+ const v=profile(last);
+ if($('learn').checked&&v){players[i].samples.push(v);players[i].samples=players[i].samples.slice(-25)}
+ last=[];
+}
 
 // Reconnaissance vocale
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -276,28 +292,55 @@ function listen(){
  rec.start();
 }
 
+// Avatars sans visage : [nom, fond, peau, tenue, derrière la tête, devant]
+const p=(d,c)=>`<path d="${d}" fill="${c}"/>`, o=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const AV=[
+['Elton John','#6a3fd1','#f2c6a0','#e83e8c','',p('M29 48Q28 24 50 25T71 48Q64 34 50 35T29 48Z','#b5793a')+
+ [38,62].map(x=>p(`M${x} 40l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z`,'#ffcf3f')+o(x,51,5,'#9fe3ff')).join('')+p('M46 49h8v3h-8Z','#ffcf3f')],
+['David Bowie','#2b6cb0','#f7d9c4','#d9d9e8','',p('M28 52Q22 16 52 17T72 52Q68 34 54 32Q38 30 28 52Z','#e8622c')+p('M58 30L40 55h9L38 76l24-28h-9L66 32Z','#e0262f')+p('M58 36L47 52h7L45 67l13-18h-7Z','#2b9fe0')],
+['Freddie Mercury','#b83232','#e5b48c','#ffd21f','',p('M29 48Q27 24 50 26T71 48L67 40Q50 32 33 40Z','#1a1412')+p('M38 63Q50 55 62 63Q50 68 38 63Z','#1a1412')+p('M44 78h5v22h-5ZM51 78h5v22h-5Z','#c0262c')],
+['Michael Jackson','#1f8a70','#b9805a','#16161c',p('M28 40Q22 70 32 72L36 45ZM72 40Q78 70 68 72L64 45Z','#14100e'),p('M31 38Q32 12 50 14T69 38Z','#16161c')+p('M31 32h38v7H31Z','#fff')+p('M18 40Q50 32 82 40Q50 46 18 40Z','#16161c')],
+['Elvis','#d9822b','#efc19c','#ffffff','',p('M28 56Q22 30 36 22Q52 6 72 20Q80 26 70 30Q76 38 72 56L67 56V41Q52 30 33 40V56Z','#120f14')+p('M30 80l16 8-8 12H22ZM70 80l-16 8 8 12h16Z','#ffcf3f')],
+['Madonna','#e0559a','#f4cdb0','#1b1b22',[[30,36],[26,50],[30,64],[70,36],[74,50],[70,64]].map(a=>o(...a,10,'#f2cf5b')).join(''),[36,46,56,65].map(x=>o(x,31,8,'#f2cf5b')).join('')+p('M50 24L30 10v22ZM50 24L70 10v22Z','#111')+[34,42,50,58,66].map(x=>o(x,82-Math.abs(x-50)/5,4,'#fff')).join('')],
+['Tina Turner','#8b1e5a','#a86b45','#e23b3b',p('M50 6L60 18L76 12L74 28L90 34L78 44L92 56L76 62L84 78L66 74L50 84L34 74L16 78L24 62L8 56L22 44L10 34L26 28L24 12L40 18Z','#c98a3d'),p('M28 46Q30 22 52 24T72 48L62 36L58 44L52 34L42 42L40 36Z','#dca556')],
+['Amy Winehouse','#3a8f9e','#eec3a2','#222228',p('M24 90Q14 50 30 28Q28 0 52 2T72 28Q86 52 76 90Z','#17110f'),p('M29 46Q28 28 50 28T71 46Q60 34 50 35T29 46Z','#17110f')+p('M27 32Q50 16 73 32L71 39Q50 25 29 39Z','#d7263d')+o(70,66,4,'#ffcf3f')],
+['Lady Gaga','#232a8f','#f6d5bd','#4fe0d0',p('M24 92V44Q26 16 50 18T76 44V92Z','#f6eec9'),p('M29 46Q30 24 50 24T71 46V40L29 40Z','#f6eec9')+p('M50 17Q28 -2 27 17T50 22Q72 36 73 17T50 17Z','#f6eec9')+o(50,20,5,'#e8d99a')],
+['Billie Eilish','#5d6d2e','#f3cdb2','#111111',p('M24 90Q18 24 50 22T76 90Z','#141414'),p('M29 50Q28 24 50 24T71 50Q64 36 52 34L48 40L44 34Q34 38 29 50Z','#141414')+p('M31 36Q34 23 50 23T69 36Q60 30 52 31L50 26L48 31Q40 30 31 36Z','#7cfc3a')]
+];
+const svg=i=>{const[,bg,skin,top,back,front]=AV[i];return`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="c${i}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#c${i})">${o(50,50,50,bg)}${back}${p('M14 100Q18 76 50 76T86 100Z',top)}<ellipse cx="50" cy="52" rx="21" ry="25" fill="${skin}"/>${front}</g></svg>`};
+function picker(){
+ $('pick').textContent='';
+ AV.forEach((a,i)=>{const b=document.createElement('button');b.innerHTML=svg(i)+'<br>'+a[0];
+  b.disabled=players.some(x=>x.av===i);
+  b.onclick=()=>{draft.av=i;[...$('pick').children].forEach(c=>c.classList.toggle('sel',c===b));err('')};
+  $('pick').append(b)});
+}
+
 // Enregistrement des joueurs
 let players=[],draft={};
 const phrases=['« Ce soir, je vais reconnaître toutes les chansons avant toi. Queen, Madonna, Stromae, Coldplay, je les connais par cœur. »','« La victoire est pour moi. Indiana Jones, Harry Potter, Daft Punk ou Goldman, prépare-toi à perdre. »'];
 function enroll(){
  const i=players.length;draft={};show('enroll');
  $('eTitle').textContent='Joueur '+(i+1);$('eText').textContent='Lis à voix haute : '+phrases[i];
- $('eVoice').hidden=false;$('eName').hidden=$('name').hidden=$('eOk').hidden=true;$('name').value='';$('bar').value=0;
+ $('eVoice').hidden=false;$('eName').hidden=$('name').hidden=$('eOk').hidden=true;$('name').value='';$('bar').value=0;$('pick').textContent='';
 }
 $('eVoice').onclick=async()=>{
- const from=Date.now();let got=[];$('eVoice').disabled=true;$('eVoice').textContent='Parle normalement, sans t’arrêter…';err('');
+ const from=Date.now();let got=[];$('eVoice').disabled=true;$('eVoice').className='rec';$('eVoice').textContent='● On t’écoute, parle maintenant…';err('');
  while(got.length<100&&Date.now()-from<20000){await sleep(200);got=buf.filter(x=>x.at>from);$('bar').value=got.length}
- $('eVoice').disabled=false;$('eVoice').textContent='Enregistrer ma voix';
+ $('eVoice').disabled=false;$('eVoice').className='';$('eVoice').textContent='Enregistrer ma voix';
  if(got.length<50){$('bar').value=0;return err('Pas assez de voix captée : rapproche-toi du micro et relis la phrase (deux fois si besoin).')}
  draft.voice=profile(got);
  if(players.length&&dist(draft.voice,players[0].voice)<.8)err('Vos voix se ressemblent pour le micro : le mode buzzer sera plus fiable.');
- $('eVoice').hidden=true;$('eName').hidden=$('name').hidden=$('eOk').hidden=false;$('eText').textContent='Maintenant, dis ton prénom.';
+ $('eVoice').hidden=true;$('eName').hidden=$('name').hidden=$('eOk').hidden=false;$('eText').textContent='Maintenant, dis ton prénom et choisis ton avatar.';picker();
 };
-$('eName').onclick=()=>{onHeard=(a,final)=>{$('name').value=a[0].trim().split(' ').pop();if(final)onHeard=null}};
+const nameIdle=()=>{const b=$('eName');b.className='';b.textContent='Dire mon prénom';clearTimeout(b.t)};
+$('eName').onclick=()=>{const b=$('eName');b.className='rec';b.textContent='● Dis ton prénom…';
+ clearTimeout(b.t);b.t=setTimeout(()=>{onHeard=null;nameIdle()},7000);
+ onHeard=(a,final)=>{$('name').value=a[0].trim().split(' ').pop();if(final){onHeard=null;nameIdle()}}};
 $('eOk').onclick=()=>{
- const n=$('name').value.trim();if(!n)return;onHeard=null;
- players.push({name:n,voice:draft.voice,score:0});
- players.length<2?enroll():menu();
+ const n=$('name').value.trim();if(!n)return;if(draft.av==null)return err('Choisis aussi un avatar.');onHeard=null;
+ players.push({name:n,voice:draft.voice,samples:[],av:draft.av,score:0});
+ nameIdle();players.length<2?enroll():menu();
 };
 
 // Jeu
@@ -313,7 +356,7 @@ function match(said,ans){
  return x.length>4&&w.some((_,i)=>lev(w.slice(i,i+n).join(' '),x)<=Math.floor(x.length/5));
 }
 function menu(){
- players.forEach((p,i)=>{$('n'+i).textContent=p.name;$('s'+i).textContent=p.score;
+ players.forEach((p,i)=>{$('a'+i).innerHTML=svg(p.av);$('n'+i).textContent=p.name;$('s'+i).textContent=p.score;
   document.querySelector(`[data-p="${i}"]`).textContent=p.name;
   document.querySelector(`[data-b="${i}"]`).textContent=p.name+(i?' (L)':' (A)')});
  show('menu');
@@ -336,7 +379,7 @@ async function next(){
   const t=(await search(q)).find(x=>x.preview&&!/karaok|tribute|made famous/i.test(x.title+x.artist.name));
   if(id!==round)return;
   if(!t){err('Titre introuvable, passé.');return next()}
-  err('');cur={t,answers:ans.split('/')};
+  err('');cur={t,answers:ans.split('/')};new Image().src=t.artist.picture_medium;
   audio.src=t.preview;audio.volume=.35;
   await audio.play();
   if(id!==round)return;
@@ -347,10 +390,12 @@ async function next(){
 }
 async function reveal(p){
  const id=round;open=false;clearTimeout(timer);$('who').hidden=$('buzzBtns').hidden=true;
- if(p!=null){players[p].score++;$('s'+p).textContent=players[p].score}
- $('dz').href=cur.t.link;$('disc').className='';$('disc').style.backgroundImage=`url(${cur.t.album.cover_medium})`;
+ if(p!=null){players[p].score++;$('s'+p).textContent=players[p].score;
+  const f=document.createElement('figure'),im=new Image(),c=document.createElement('figcaption');
+  im.src=cur.t.artist.picture_medium;im.alt='';c.textContent=cur.answers[0];f.append(im,c);$('w'+p).prepend(f)}
+ $('dz').href=cur.t.link;$('disc').className='';$('disc').style.backgroundImage=`url(${cur.t.artist.picture_medium})`;
  $('msg').textContent=(p!=null?'Point pour '+players[p].name+' ! ':'')+cur.answers[0]+' ('+cur.t.title+', '+cur.t.artist.name+')';
- await sleep(3500);if(id===round)next();
+ await sleep(2500);if(id===round)next();
 }
 let buzzed=null;
 async function buzz(p){
@@ -366,7 +411,7 @@ function correct(){
  const p=$('buzz').checked?buzzed:whoSpoke();buzzed=null;
  open=false;clearTimeout(timer);
  if(p!=null)return reveal(p);
- player.pause();$('msg').textContent='Bonne réponse !';$('who').hidden=false;
+ player.pause();$('disc').className='';$('disc').style.backgroundImage=`url(${cur.t.artist.picture_medium})`;$('msg').textContent='Bonne réponse ! '+cur.answers[0];$('who').hidden=false;
 }
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{learn(+b.dataset.p);reveal(+b.dataset.p)});
 function game(alts){
@@ -374,7 +419,6 @@ function game(alts){
  $('heard').textContent='Entendu : '+alts[0];
  if(alts.some(a=>cur.answers.some(x=>match(a,x))))correct();
 }
-$('ok').onclick=()=>{if(open){open=false;clearTimeout(timer);player.pause();$('who').hidden=false;buzzed=null}};
 $('skip').onclick=()=>{if(open){buzzed=null;reveal(null)}};
 $('back').onclick=()=>{round++;open=false;clearTimeout(timer);player.pause();menu()};
 
@@ -385,11 +429,11 @@ $('stop').onclick=()=>{
  $('detail').textContent=a.name+' : '+a.score+' · '+b.name+' : '+b.score;
  show('end');
 };
-$('again').onclick=()=>{players.forEach(p=>p.score=0);menu()};
+$('again').onclick=()=>{players.forEach((p,i)=>{p.score=0;$('w'+i).textContent=''});menu()};
 $('start').onclick=async()=>{
  if(!SR)return err('Ouvre cette page dans Google Chrome sur ordinateur.');
  try{
-  $('start').disabled=true;await mic();listen();enroll();
+  $('start').disabled=true;$('start').textContent='Préparation du micro, silence…';await mic();listen();enroll();
   const old=$('eOk').onclick;$('eOk').onclick=()=>{old();if(players.length===2)onHeard=game};
  }catch(e){$('start').disabled=false;err('Micro indisponible : autorise-le puis réessaie.')}
 };
