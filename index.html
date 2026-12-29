@@ -25,6 +25,7 @@ small{opacity:.8;display:block;margin:8px}
 .av svg{width:96px;height:96px}#pick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #pick button{background:var(--panel);color:var(--txt);padding:6px;margin:0;width:98px;font-size:.75rem;border:3px solid transparent}
 #pick button svg{width:76px;height:76px}#pick button.sel{border-color:var(--a)}#pick button:disabled{opacity:.3}
+.won figure,.won img{width:var(--s,64px)}.won img{height:var(--s,64px)}.won.many{gap:3px}.won.many figcaption{display:none}
 </style></head><body><main>
 <h1>Blind test</h1>
 
@@ -43,7 +44,7 @@ small{opacity:.8;display:block;margin:8px}
 <button id="eOk" hidden>Valider</button>
 </section>
 
-<section id="menu"><p>Choisissez un thème. 10 titres par manche.</p><label>Difficulté : <b id="lvlName"></b><input type="range" id="lvl" min="0" max="2" value="0" style="width:90%"></label>
+<section id="menu"><p>Choisissez un thème. 15 titres par manche.</p><label>Difficulté : <b id="lvlName"></b><input type="range" id="lvl" min="0" max="2" value="0" style="width:90%"></label>
 <div id="themes"></div>
 <label><input type="checkbox" id="learn" checked style="width:auto"> Apprendre les voix pendant la partie</label><br>
 <label><input type="checkbox" id="buzz" style="width:auto"> Mode buzzer (touches A et L) : plus fiable</label></section>
@@ -147,6 +148,27 @@ Francis Cabrel Je l'aime à mourir>Cabrel
 Renaud Mistral gagnant>Renaud
 Aya Nakamura Djadja>Aya Nakamura
 Charles Aznavour La Bohème>Aznavour`};
+for(const[k,v]of Object.entries({'Films':`Ghostbusters Ray Parker Jr>SOS Fantômes/Ghostbusters/Ray Parker
+Circle of Life Lion King>Roi Lion/Elton John/Hans Zimmer`,'Séries':`The Simpsons Main Title Danny Elfman>Simpson/Danny Elfman
+The Big Bang Theory Barenaked Ladies>Big Bang Theory/Barenaked Ladies
+Breaking Bad Main Title Dave Porter>Breaking Bad/Dave Porter
+Magnum PI Theme Mike Post>Magnum/Mike Post
+Baywatch I'm Always Here Jimi Jamison>Alerte à Malibu/Baywatch/Jimi Jamison`,'Années 80':`Francis Cabrel Encore et encore>Cabrel
+Queen I Want to Break Free>Queen
+Culture Club Karma Chameleon>Culture Club`,'Années 90':`Oasis Wonderwall>Oasis
+No Doubt Don't Speak>No Doubt
+Ricky Martin Maria>Ricky Martin`,'Années 2000':`Coldplay Clocks>Coldplay
+Justin Timberlake SexyBack>Justin Timberlake
+Gorillaz Feel Good Inc>Gorillaz
+Britney Spears Toxic>Britney Spears/Britney`,'Pop anglaise':`George Michael Faith>George Michael
+Sam Smith Stay With Me>Sam Smith
+Robbie Williams Angels>Robbie Williams
+Spice Girls Wannabe>Spice Girls`,'Chanson française':`Michel Sardou Les lacs du Connemara>Sardou
+Edith Piaf Non je ne regrette rien>Piaf
+Jacques Dutronc Il est cinq heures>Dutronc
+Mylène Farmer Désenchantée>Mylène Farmer
+Jean-Jacques Goldman Je te donne>Goldman
+Zaz Je veux>Zaz`}))T[k]+='\n'+v;
 T['Grand mix']=Object.values(T).join('\n');
 
 // Deezer : recherche en JSONP (sans clé) et lecture des extraits
@@ -233,6 +255,36 @@ Dominique A Le courage des oiseaux>Dominique A
 Serge Gainsbourg La javanaise>Gainsbourg
 -M- Je dis aime>Chedid
 Christine and the Queens Christine>Christine and the Queens`};
+for(const[k,v]of Object.entries({'Films':`Blade Runner End Titles Vangelis>Blade Runner/Vangelis
+Out of Africa John Barry>Out of Africa/John Barry
+Jaws Theme John Williams>Dents de la mer/Jaws/John Williams
+Beetlejuice Main Title Danny Elfman>Beetlejuice/Danny Elfman
+The Mission Gabriel's Oboe Morricone>Mission/Morricone`,'Séries':`Vikings If I Had a Heart Fever Ray>Vikings/Fever Ray
+Boardwalk Empire Straight Up and Down>Boardwalk Empire/Brian Jonestown Massacre
+Weeds Little Boxes Malvina Reynolds>Weeds/Malvina Reynolds
+Orange Is the New Black You've Got Time Regina Spektor>Orange Is the New Black/Regina Spektor
+Big Little Lies Cold Little Heart Michael Kiwanuka>Big Little Lies/Kiwanuka`,'Années 80':`Alphaville Big in Japan>Alphaville
+Bronski Beat Smalltown Boy>Bronski Beat
+Talk Talk Such a Shame>Talk Talk
+Lio Les brunes comptent pas pour des prunes>Lio
+Yazoo Don't Go>Yazoo`,'Années 90':`Suede Beautiful Ones>Suede
+Weezer Buddy Holly>Weezer
+Morcheeba The Sea>Morcheeba
+Zebda Tomber la chemise>Zebda
+Supergrass Alright>Supergrass`,'Années 2000':`The Strokes Last Nite>Strokes
+Kaiser Chiefs Ruby>Kaiser Chiefs
+Yelle Je veux te voir>Yelle
+Gossip Heavy Cross>Gossip
+The Ting Tings That's Not My Name>Ting Tings`,'Pop anglaise':`The Smiths There Is a Light That Never Goes Out>Smiths
+Elbow One Day Like This>Elbow
+Travis Sing>Travis
+Supergrass Alright>Supergrass
+Suede Animal Nitrate>Suede
+Paul Weller The Changingman>Paul Weller`,'Chanson française':`Yves Simon Diabolo menthe>Yves Simon
+Laurent Voulzy Rockollection>Voulzy
+Nino Ferrer Le Sud>Nino Ferrer
+Jane Birkin Ex fan des sixties>Birkin
+Brigitte Fontaine Comme à la radio>Brigitte Fontaine`}))H[k]+='\n'+v;
 H['Grand mix']=Object.values(H).join('\n');
 
 // Empreinte vocale simplifiée : hauteur + répartition des fréquences
@@ -310,7 +362,7 @@ const AV=[
 const svg=i=>{const[,bg,skin,top,back,front]=AV[i];return`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="c${i}"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#c${i})">${o(50,50,50,bg)}${back}${p('M14 100Q18 76 50 76T86 100Z',top)}<ellipse cx="50" cy="52" rx="21" ry="25" fill="${skin}"/>${front}</g></svg>`};
 function picker(){
  $('pick').textContent='';
- AV.forEach((a,i)=>{const b=document.createElement('button');b.innerHTML=svg(i)+'<br>'+a[0];
+ AV.forEach((a,i)=>{const b=document.createElement('button');b.innerHTML=svg(i);b.setAttribute('aria-label',a[0]);
   b.disabled=players.some(x=>x.av===i);
   b.onclick=()=>{draft.av=i;[...$('pick').children].forEach(c=>c.classList.toggle('sel',c===b));err('')};
   $('pick').append(b)});
@@ -355,6 +407,13 @@ function match(said,ans){
  const w=s.trim().split(' '),n=a.trim().split(' ').length,x=a.trim();
  return x.length>4&&w.some((_,i)=>lev(w.slice(i,i+n).join(' '),x)<=Math.floor(x.length/5));
 }
+const SAY={queen:'couine,kouine,quine',beatles:'bitoles,biteuls',oasis:'oazis',coldplay:'cold plaie,colde play',adele:'adel',sheeran:'chirane,chiran',bowie:'boui,bowi',styles:'staïls,staïl',lipa:'doualipa',beyonce:'bioncé,béoncé',outkast:'aoutkast',rihanna:'riana',winehouse:'ouaïne aouse',spice:'spaïce gueurls',backstreet:'baxtrite',radiohead:'radio ed',lauper:'loper',wham:'ouam',punk:'daft ponk',cure:'kioure',inxs:'in excess',blur:'bleur',killers:'quileurs',keane:'kine',bush:'kette bouche',stripes:'ouaïte straïpse',peas:'blac aïd pise',friends:'frènds',wars:'starouarse',thrones:'guème of trone',williams:'ouiliams',zimmer:'zimère,simère',john:'djone',europe:'europ',eurythmics:'urizmics'};
+const variants=a=>[a,...norm(a).trim().split(' ').flatMap(w=>SAY[w]?SAY[w].split(','):[])];
+const sound=x=>norm(x).replace(/ /g,'').replace(/ph/g,'f').replace(/th/g,'t').replace(/sh|sch|ch/g,'S').replace(/ck|qu|q|c(?![eiy])/g,'k').replace(/c/g,'s').replace(/w|ou|oo/g,'u').replace(/z/g,'s').replace(/h/g,'').replace(/y|ee|ea/g,'i').replace(/(.)\1+/g,'$1').replace(/(?!^)[aeiou]/g,'');
+function phon(said,ans){
+ const a=sound(ans),w=norm(said).trim().split(' '),n=norm(ans).trim().split(' ').length;
+ return a.length>3&&w.some((_,i)=>[n,n+1].some(m=>sound(w.slice(i,i+m).join(' '))===a));
+}
 function menu(){
  players.forEach((p,i)=>{$('a'+i).innerHTML=svg(p.av);$('n'+i).textContent=p.name;$('s'+i).textContent=p.score;
   document.querySelector(`[data-p="${i}"]`).textContent=p.name;
@@ -364,7 +423,7 @@ function menu(){
 for(const k in T){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{
  const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
  const v=+$('lvl').value,easy=mix(T[k].split('\n')),hard=mix(H[k].split('\n'));
- queue=mix(v===0?easy.slice(0,10):v===2?hard.slice(0,10):[...easy.slice(0,5),...hard.slice(0,5)]);
+ queue=mix(v===0?easy.slice(0,15):v===2?hard.slice(0,15):[...easy.slice(0,8),...hard.slice(0,7)]);
  show('game');next();
 };$('themes').append(b)}
 async function next(){
@@ -392,7 +451,8 @@ async function reveal(p){
  const id=round;open=false;clearTimeout(timer);$('who').hidden=$('buzzBtns').hidden=true;
  if(p!=null){players[p].score++;$('s'+p).textContent=players[p].score;
   const f=document.createElement('figure'),im=new Image(),c=document.createElement('figcaption');
-  im.src=cur.t.artist.picture_medium;im.alt='';c.textContent=cur.answers[0];f.append(im,c);$('w'+p).prepend(f)}
+  im.src=cur.t.artist.picture_medium;im.alt='';c.textContent=cur.answers[0];f.append(im,c);$('w'+p).prepend(f);
+  const n=$('w'+p).children.length;$('w'+p).style.setProperty('--s',(n<=4?64:n<=8?50:38)+'px');$('w'+p).classList.toggle('many',n>4)}
  $('dz').href=cur.t.link;$('disc').className='';$('disc').style.backgroundImage=`url(${cur.t.artist.picture_medium})`;
  $('msg').textContent=(p!=null?'Point pour '+players[p].name+' ! ':'')+cur.answers[0]+' ('+cur.t.title+', '+cur.t.artist.name+')';
  await sleep(2500);if(id===round)next();
@@ -417,7 +477,7 @@ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{learn(+b.dataset
 function game(alts){
  if(!open||($('buzz').checked&&buzzed==null))return;
  $('heard').textContent='Entendu : '+alts[0];
- if(alts.some(a=>cur.answers.some(x=>match(a,x))))correct();
+ if(alts.some(a=>cur.answers.some(x=>phon(a,x)||variants(x).some(v=>match(a,v)))))correct();
 }
 $('skip').onclick=()=>{if(open){buzzed=null;reveal(null)}};
 $('back').onclick=()=>{round++;open=false;clearTimeout(timer);player.pause();menu()};
