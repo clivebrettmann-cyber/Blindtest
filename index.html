@@ -33,7 +33,7 @@ small{opacity:.8;display:block;margin:8px}
 <button id="eOk" hidden>Valider</button>
 </section>
 
-<section id="menu"><p>Choisissez un thème. 10 titres par manche.</p><label>Difficulté : <b id="lvlName"></b><input type="range" id="lvl" min="0" max="3" value="1" style="width:90%"></label>
+<section id="menu"><p>Choisissez un thème. 10 titres par manche.</p><label>Difficulté : <b id="lvlName"></b><input type="range" id="lvl" min="0" max="2" value="0" style="width:90%"></label>
 <div id="themes"></div>
 <label><input type="checkbox" id="buzz" style="width:auto"> Mode buzzer (touches A et L) : plus fiable</label></section>
 
@@ -43,9 +43,10 @@ small{opacity:.8;display:block;margin:8px}
 <h2 id="msg"></h2><small id="heard"></small>
 <div id="who" hidden><p>Qui a répondu ?</p><button data-p="0"></button><button data-p="1"></button></div>
 <div id="buzzBtns" hidden><button data-b="0"></button><button data-b="1"></button></div>
-<button id="ok">Compter une réponse</button><button id="skip">Passer</button><button id="back">Thèmes</button>
+<button id="ok">Compter une réponse</button><button id="skip">Passer</button><button id="back">Thèmes</button><button id="stop" style="background:var(--hot)">Arrêter le blind test</button>
 <small>Extraits fournis par <a id="dz" href="https://www.deezer.com" target="_blank" rel="noopener" style="color:inherit">Deezer</a></small>
 </section>
+<section id="end"><h2 id="final"></h2><p id="detail"></p><button id="again">Nouvelle partie</button></section>
 <small id="err" role="alert"></small>
 </main>
 <script>
@@ -148,6 +149,79 @@ function search(q){return new Promise((ok,ko)=>{
 const audio=new Audio();
 const player={pause:()=>audio.pause(),resume:()=>audio.play()};
 
+// Morceaux moins connus
+const H={
+'Films':`Chariots of Fire Vangelis>Chariots de feu/Vangelis
+Lux Aeterna Clint Mansell>Requiem for a Dream/Clint Mansell
+Chi Mai Ennio Morricone>Le Professionnel/Morricone
+Le Grand Bleu Overture Eric Serra>Grand Bleu/Eric Serra
+Ice Dance Danny Elfman>Edward aux mains d'argent/Danny Elfman
+Forrest Gump Suite Alan Silvestri>Forrest Gump/Silvestri
+Braveheart Main Title James Horner>Braveheart/James Horner
+Cinema Paradiso Ennio Morricone>Cinema Paradiso/Morricone
+The Heart Asks Pleasure First Michael Nyman>La leçon de piano/Michael Nyman
+Halloween Theme John Carpenter>Halloween/John Carpenter`,
+'Séries':`Twin Peaks Theme Angelo Badalamenti>Twin Peaks/Badalamenti
+Six Feet Under Title Theme Thomas Newman>Six Feet Under/Thomas Newman
+A Beautiful Mine RJD2>Mad Men/RJD2
+Breaking Bad Main Title Dave Porter>Breaking Bad/Dave Porter
+Sherlock Opening Titles David Arnold>Sherlock/David Arnold
+The Crown Main Title Hans Zimmer>The Crown/Hans Zimmer
+The Last of Us Gustavo Santaolalla>Last of Us/Santaolalla
+Far From Any Road The Handsome Family>True Detective/Handsome Family
+Woke Up This Morning Alabama 3>Soprano/Alabama 3
+Teardrop Massive Attack>Docteur House/Dr House/Massive Attack`,
+'Années 80':`Tears for Fears Head over Heels>Tears for Fears
+The Cure Close to Me>The Cure
+Niagara L'amour à la plage>Niagara
+Etienne Daho Week-end à Rome>Daho
+Depeche Mode Just Can't Get Enough>Depeche Mode
+Les Rita Mitsouko Andy>Rita Mitsouko
+Simple Minds Alive and Kicking>Simple Minds
+INXS Need You Tonight>INXS
+Visage Fade to Grey>Visage
+Kim Wilde Cambodia>Kim Wilde`,
+'Années 90':`Blur Song 2>Blur
+The Verve Lucky Man>Verve
+Garbage Stupid Girl>Garbage
+Portishead Glory Box>Portishead
+Noir Désir Un jour en France>Noir Désir
+Skunk Anansie Hedonism>Skunk Anansie
+Jamiroquai Virtual Insanity>Jamiroquai
+Louise Attaque J't'emmène au vent>Louise Attaque
+The Cardigans Lovefool>Cardigans
+Alliance Ethnik Respect>Alliance Ethnik`,
+'Années 2000':`Franz Ferdinand Take Me Out>Franz Ferdinand
+The Killers Somebody Told Me>Killers
+Gnarls Barkley Crazy>Gnarls Barkley
+MGMT Kids>MGMT
+Phoenix If I Ever Feel Better>Phoenix
+Nelly Furtado Maneater>Nelly Furtado
+Keane Somewhere Only We Know>Keane
+Kyo Dernière danse>Kyo
+Superbus Radio Song>Superbus
+Scissor Sisters I Don't Feel Like Dancin'>Scissor Sisters`,
+'Pop anglaise':`Pulp Common People>Pulp
+The Kinks Sunny Afternoon>Kinks
+The Smiths This Charming Man>Smiths
+Kate Bush Wuthering Heights>Kate Bush
+Arctic Monkeys Do I Wanna Know>Arctic Monkeys
+Kasabian Fire>Kasabian
+Florence and the Machine Dog Days Are Over>Florence
+The Stone Roses Fools Gold>Stone Roses
+Blur Girls and Boys>Blur`,
+'Chanson française':`Alain Bashung Gaby oh Gaby>Bashung
+Michel Berger Quelques mots d'amour>Michel Berger
+Barbara L'aigle noir>Barbara
+Véronique Sanson Chanson sur ma drôle de vie>Sanson
+Julien Clerc Ma préférence>Julien Clerc
+Alain Souchon Foule sentimentale>Souchon
+Dominique A Le courage des oiseaux>Dominique A
+Serge Gainsbourg La javanaise>Gainsbourg
+-M- Je dis aime>Chedid
+Christine and the Queens Christine>Christine and the Queens`};
+H['Grand mix']=Object.values(H).join('\n');
+
 // Empreinte vocale simplifiée : hauteur + répartition des fréquences
 let ctx,an,buf=[],gate=.02;
 const rms=t=>Math.sqrt(t.reduce((a,x)=>a+x*x,0)/t.length);
@@ -227,11 +301,9 @@ $('eOk').onclick=()=>{
 };
 
 // Jeu
-const levels=[['Facile',30],['Moyen',15],['Difficile',7],['Expert',3]];
-const limit=()=>levels[$('lvl').value][1];
-const label=()=>$('lvlName').textContent=levels[$('lvl').value][0]+' ('+limit()+' s d’extrait)';
+const levels=['Facile (très connus)','Moyen (mélange)','Difficile (moins connus)'];
+const label=()=>$('lvlName').textContent=levels[$('lvl').value];
 $('lvl').oninput=label;label();
-audio.ontimeupdate=()=>{if(open&&audio.currentTime>=limit())audio.pause()};
 let queue=[],cur,open=false,timer,round=0;
 const norm=s=>' '+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\b(the|le|la|les|l)\b/g,'').replace(/ +/g,' ').trim()+' ';
 function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]}
@@ -247,7 +319,9 @@ function menu(){
  show('menu');
 }
 for(const k in T){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{
- queue=T[k].split('\n').map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1]);
+ const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const v=+$('lvl').value,easy=mix(T[k].split('\n')),hard=mix(H[k].split('\n'));
+ queue=mix(v===0?easy.slice(0,10):v===2?hard.slice(0,10):[...easy.slice(0,5),...hard.slice(0,5)]);
  show('game');next();
 };$('themes').append(b)}
 async function next(){
@@ -268,7 +342,7 @@ async function next(){
   if(id!==round)return;
   open=true;$('msg').textContent='Qui est-ce ?';$('disc').className='spin';
   $('buzzBtns').hidden=!$('buzz').checked;
-  timer=setTimeout(()=>reveal(null),(limit()+10)*1000);
+  timer=setTimeout(()=>reveal(null),35000);
  }catch(e){err(e.message)}
 }
 async function reveal(p){
@@ -283,7 +357,7 @@ async function buzz(p){
  if(!open||buzzed!=null||!$('buzz').checked)return;
  buzzed=p;clearTimeout(timer);await player.pause();$('msg').textContent=players[p].name+', à toi !';
  const id=round;await sleep(5000);
- if(buzzed===p&&id===round&&open){$('msg').textContent='Raté, on reprend.';if(audio.currentTime<limit())player.resume();timer=setTimeout(()=>reveal(null),15000)}
+ if(buzzed===p&&id===round&&open){$('msg').textContent='Raté, on reprend.';player.resume();timer=setTimeout(()=>reveal(null),15000)}
  buzzed=null;
 }
 onkeydown=e=>{if(e.key==='a')buzz(0);if(e.key==='l')buzz(1)};
@@ -304,6 +378,14 @@ $('ok').onclick=()=>{if(open){open=false;clearTimeout(timer);player.pause();$('w
 $('skip').onclick=()=>{if(open){buzzed=null;reveal(null)}};
 $('back').onclick=()=>{round++;open=false;clearTimeout(timer);player.pause();menu()};
 
+$('stop').onclick=()=>{
+ round++;open=false;buzzed=null;clearTimeout(timer);player.pause();
+ const[a,b]=players;
+ $('final').textContent=a.score===b.score?'Égalité !':(a.score>b.score?a:b).name+' gagne !';
+ $('detail').textContent=a.name+' : '+a.score+' · '+b.name+' : '+b.score;
+ show('end');
+};
+$('again').onclick=()=>{players.forEach(p=>p.score=0);menu()};
 $('start').onclick=async()=>{
  if(!SR)return err('Ouvre cette page dans Google Chrome sur ordinateur.');
  try{
