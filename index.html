@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blind test à deux</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b1446;--panel:#2a2163;--txt:#fff7e8;--a:#ffcf3f;--b:#4fe0d0;--hot:#ff5d8f}
+body{margin:0;background:var(--bg);color:var(--txt);font:17px 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px;text-align:center}
+h1{font-size:2.4rem;margin:8px 0}h2{font-size:1.8rem;min-height:2.4em}
+button,input{font:inherit;border:0;border-radius:10px;padding:12px 16px;margin:5px}
+button{background:var(--a);color:#1b1446;font-weight:800;cursor:pointer}
+input{width:80%}
+section{display:none}section.on{display:block}
+.scores{display:flex;gap:10px}.scores div{flex:1;background:var(--panel);border-radius:14px;padding:10px;border-bottom:6px solid var(--a)}
+.scores div+div{border-color:var(--b)}.scores b{display:block;font-size:3rem}
+#disc{width:190px;height:190px;margin:16px auto;border-radius:50%;background:repeating-radial-gradient(#0d0926 0 6px,#241a58 7px 9px);border:6px solid var(--hot);background-size:cover}
+.spin{animation:s 2s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+small{opacity:.8;display:block;margin:8px}
+</style></head><body><main>
+<h1>Blind test</h1>
+
+<section id="setup" class="on">
+<p>Deux joueurs, un micro, des extraits de 30 secondes.</p>
+<button id="start">Commencer la partie</button>
+</section>
+
+<section id="enroll">
+<h2 id="eTitle"></h2><p id="eText"></p>
+<button id="eVoice">Enregistrer ma voix (5 s)</button>
+<button id="eName" hidden>Dire mon prénom</button><br>
+<input id="name" placeholder="Prénom (corrige si besoin)" hidden>
+<button id="eOk" hidden>Valider</button>
+</section>
+
+<section id="menu"><p>Choisissez un thème. 10 titres par manche.</p><div id="themes"></div>
+<label><input type="checkbox" id="buzz" style="width:auto"> Mode buzzer (touches A et L) : plus fiable</label></section>
+
+<section id="game">
+<div class="scores"><div><span id="n0"></span><b id="s0">0</b></div><div><span id="n1"></span><b id="s1">0</b></div></div>
+<div id="disc"></div>
+<h2 id="msg"></h2><small id="heard"></small>
+<div id="who" hidden><p>Qui a répondu ?</p><button data-p="0"></button><button data-p="1"></button></div>
+<div id="buzzBtns" hidden><button data-b="0"></button><button data-b="1"></button></div>
+<button id="ok">Compter une réponse</button><button id="skip">Passer</button><button id="back">Thèmes</button>
+<small>Extraits fournis par <a id="dz" href="https://www.deezer.com" target="_blank" rel="noopener" style="color:inherit">Deezer</a></small>
+</section>
+<small id="err" role="alert"></small>
+</main>
+<script>
+const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const show=id=>document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
+const err=t=>$('err').textContent=t;
+
+// Chaque ligne : recherche Deezer > réponses acceptées (séparées par /)
+const T={
+'Films':`Jurassic Park Theme John Williams>Jurassic Park/John Williams
+Star Wars Main Title John Williams>Star Wars/La guerre des étoiles/John Williams
+Hedwig's Theme John Williams>Harry Potter/John Williams
+Raiders March John Williams>Indiana Jones/Aventuriers de l'arche/John Williams
+He's a Pirate Klaus Badelt>Pirates des Caraïbes/Klaus Badelt/Hans Zimmer
+Time Inception Hans Zimmer>Inception/Hans Zimmer
+Cornfield Chase Hans Zimmer>Interstellar/Hans Zimmer
+Now We Are Free Gladiator>Gladiator/Hans Zimmer/Lisa Gerrard
+Gonna Fly Now Bill Conti>Rocky/Bill Conti
+Back to the Future Alan Silvestri>Retour vers le futur/Silvestri
+Comptine d'un autre été Yann Tiersen>Amélie Poulain/Amélie/Yann Tiersen
+The Good the Bad and the Ugly Ennio Morricone>Le bon la brute/Morricone
+Concerning Hobbits Howard Shore>Seigneur des anneaux/Hobbit/Howard Shore`,
+'Séries':`Game of Thrones Main Title Ramin Djawadi>Game of Thrones/Trône de fer/Djawadi
+Stranger Things Kyle Dixon Michael Stein>Stranger Things/Kyle Dixon/Michael Stein
+I'll Be There for You The Rembrandts>Friends/Rembrandts
+Succession Main Title Nicholas Britell>Succession/Britell
+The Mandalorian Ludwig Goransson>Mandalorian/Göransson
+The X-Files Theme Mark Snow>X-Files/Aux frontières du réel/Mark Snow
+My Life Is Going On Cecilia Krull>Casa de Papel/Cecilia Krull
+Red Right Hand Nick Cave>Peaky Blinders/Nick Cave
+Downton Abbey Suite John Lunn>Downton Abbey/John Lunn
+Tuyo Rodrigo Amarante>Narcos/Amarante`,
+'Années 80':`Michael Jackson Billie Jean>Michael Jackson
+a-ha Take On Me>a-ha/aha
+Madonna Like a Virgin>Madonna
+Indochine L'aventurier>Indochine
+Cyndi Lauper Girls Just Want to Have Fun>Cyndi Lauper
+Europe The Final Countdown>Europe
+Jean-Jacques Goldman Quand la musique est bonne>Goldman
+Prince Kiss>Prince
+Eurythmics Sweet Dreams>Eurythmics
+Téléphone Cendrillon>Téléphone
+Wham Wake Me Up Before You Go-Go>Wham/George Michael
+Toto Africa>Toto`,
+'Années 90':`Nirvana Smells Like Teen Spirit>Nirvana
+Spice Girls Wannabe>Spice Girls
+MC Solaar Caroline>MC Solaar/Solaar
+Britney Spears Baby One More Time>Britney Spears/Britney
+Backstreet Boys Everybody>Backstreet Boys
+Daft Punk Around the World>Daft Punk
+Céline Dion Pour que tu m'aimes encore>Céline Dion
+Manau La tribu de Dana>Manau
+Radiohead Creep>Radiohead
+Las Ketchup Aserejé>Las Ketchup
+Ace of Base All That She Wants>Ace of Base
+IAM Je danse le mia>IAM`,
+'Années 2000':`Beyoncé Crazy in Love>Beyoncé
+Outkast Hey Ya>Outkast
+Amy Winehouse Rehab>Amy Winehouse
+Eminem Lose Yourself>Eminem
+Diam's La boulette>Diam's/Diams
+Shakira Hips Don't Lie>Shakira
+Black Eyed Peas I Gotta Feeling>Black Eyed Peas
+Rihanna Umbrella>Rihanna
+The White Stripes Seven Nation Army>White Stripes
+Christophe Maé On s'attache>Christophe Maé
+Lady Gaga Poker Face>Lady Gaga`,
+'Pop anglaise':`The Beatles Hey Jude>Beatles
+Queen Don't Stop Me Now>Queen
+Oasis Wonderwall>Oasis
+Coldplay Viva la Vida>Coldplay
+Adele Rolling in the Deep>Adele
+Ed Sheeran Shape of You>Ed Sheeran
+David Bowie Let's Dance>David Bowie/Bowie
+Elton John I'm Still Standing>Elton John
+Harry Styles As It Was>Harry Styles
+Dua Lipa Levitating>Dua Lipa
+The Police Every Breath You Take>Police/Sting`,
+'Chanson française':`Stromae Alors on danse>Stromae
+Angèle Balance ton quoi>Angèle
+Johnny Hallyday Allumer le feu>Johnny Hallyday/Johnny
+France Gall Ella elle l'a>France Gall
+Claude François Alexandrie Alexandra>Claude François/Cloclo
+Francis Cabrel Je l'aime à mourir>Cabrel
+Renaud Mistral gagnant>Renaud
+Aya Nakamura Djadja>Aya Nakamura
+Charles Aznavour La Bohème>Aznavour`};
+T['Grand mix']=Object.values(T).join('\n');
+
+// Deezer : recherche en JSONP (sans clé) et lecture des extraits
+function search(q){return new Promise((ok,ko)=>{
+ const cb='dz'+Date.now(),s=document.createElement('script');
+ const end=()=>{clearTimeout(to);s.remove();window[cb]=()=>{}};
+ const to=setTimeout(()=>{end();ko(Error('Deezer ne répond pas'))},8000);
+ window[cb]=j=>{end();j.error?ko(Error(j.error.message)):ok(j.data)};
+ s.onerror=()=>{end();ko(Error('Deezer inaccessible'))};
+ s.src='https://api.deezer.com/search?limit=8&output=jsonp&callback='+cb+'&q='+encodeURIComponent(q);
+ document.body.append(s);
+})}
+const audio=new Audio();
+const player={pause:()=>audio.pause(),resume:()=>audio.play()};
+
+// Empreinte vocale simplifiée : hauteur + répartition des fréquences
+let ctx,an,buf=[];
+async function mic(){
+ ctx=new AudioContext();
+ const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+ an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(s).connect(an);
+ const t=new Float32Array(2048),f=new Float32Array(1024);
+ setInterval(()=>{
+  an.getFloatTimeDomainData(t);
+  if(Math.sqrt(t.reduce((a,x)=>a+x*x,0)/t.length)<.025)return;
+  let best=0,lag=0;
+  for(let l=Math.floor(ctx.sampleRate/400);l<ctx.sampleRate/70;l++){
+   let c=0,a=0,b=0;for(let i=0;i<1024;i++){c+=t[i]*t[i+l];a+=t[i]**2;b+=t[i+l]**2}
+   c/=Math.sqrt(a*b)||1;if(c>best+.01){best=c;lag=l}
+  }
+  if(best<.55)return;
+  an.getFloatFrequencyData(f);
+  const e=Array.from({length:18},(_,k)=>{const i=Math.floor(4*1.22**k),j=Math.floor(4*1.22**(k+1))+1;return f.slice(i,j).reduce((a,x)=>a+Math.max(x,-100),0)/(j-i)});
+  const m=e.reduce((a,x)=>a+x)/18;
+  buf.push({at:Date.now(),p:Math.log2(ctx.sampleRate/lag),e:e.map(x=>x-m)});
+  buf=buf.slice(-200);
+ },50);
+}
+const profile=fr=>fr.length<4?null:{p:fr.map(x=>x.p).sort()[fr.length>>1],e:fr[0].e.map((_,i)=>fr.reduce((a,x)=>a+x.e[i],0)/fr.length)};
+const dist=(a,b)=>Math.abs(a.p-b.p)*4+Math.hypot(...a.e.map((x,i)=>x-b.e[i]))/25;
+function whoSpoke(){
+ const v=profile(buf.filter(x=>x.at>Date.now()-1800));if(!v)return null;
+ const d=players.map(p=>dist(v,p.voice));
+ return Math.abs(d[0]-d[1])<.35?null:d[0]<d[1]?0:1;
+}
+
+// Reconnaissance vocale
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec,onHeard=null;
+function listen(){
+ rec=new SR();rec.lang='fr-FR';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=5;
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)onHeard&&onHeard([...e.results[i]].map(a=>a.transcript),e.results[i].isFinal)};
+ rec.onend=()=>setTimeout(()=>{try{rec.start()}catch{}},200);
+ rec.start();
+}
+
+// Enregistrement des joueurs
+let players=[],draft={};
+const phrases=['« Ce soir, je vais reconnaître toutes les chansons avant toi. »','« La victoire est pour moi, prépare-toi à perdre en musique. »'];
+function enroll(){
+ const i=players.length;draft={};show('enroll');
+ $('eTitle').textContent='Joueur '+(i+1);$('eText').textContent='Lis à voix haute : '+phrases[i];
+ $('eVoice').hidden=false;$('eName').hidden=$('name').hidden=$('eOk').hidden=true;$('name').value='';
+}
+$('eVoice').onclick=async()=>{
+ const from=Date.now();$('eVoice').textContent='Je t’écoute…';await sleep(5000);
+ $('eVoice').textContent='Enregistrer ma voix (5 s)';
+ draft.voice=profile(buf.filter(x=>x.at>from));
+ if(!draft.voice)return err('Voix trop faible, recommence plus près du micro.');
+ err('');$('eVoice').hidden=true;$('eName').hidden=$('name').hidden=$('eOk').hidden=false;$('eText').textContent='Maintenant, dis ton prénom.';
+};
+$('eName').onclick=()=>{onHeard=(a,final)=>{$('name').value=a[0].trim().split(' ').pop();if(final)onHeard=null}};
+$('eOk').onclick=()=>{
+ const n=$('name').value.trim();if(!n)return;onHeard=null;
+ players.push({name:n,voice:draft.voice,score:0});
+ players.length<2?enroll():menu();
+};
+
+// Jeu
+let queue=[],cur,open=false,timer,round=0;
+const norm=s=>' '+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\b(the|le|la|les|l)\b/g,'').replace(/ +/g,' ').trim()+' ';
+function lev(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]}
+function match(said,ans){
+ const s=norm(said),a=norm(ans);if(s.includes(a))return true;
+ const w=s.trim().split(' '),n=a.trim().split(' ').length,x=a.trim();
+ return x.length>4&&w.some((_,i)=>lev(w.slice(i,i+n).join(' '),x)<=Math.floor(x.length/5));
+}
+function menu(){
+ players.forEach((p,i)=>{$('n'+i).textContent=p.name;$('s'+i).textContent=p.score;
+  document.querySelector(`[data-p="${i}"]`).textContent=p.name;
+  document.querySelector(`[data-b="${i}"]`).textContent=p.name+(i?' (L)':' (A)')});
+ show('menu');
+}
+for(const k in T){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{
+ queue=T[k].split('\n').map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,10).map(x=>x[1]);
+ show('game');next();
+};$('themes').append(b)}
+function say(t){return new Promise(r=>{const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.15;u.onend=u.onerror=r;speechSynthesis.speak(u);setTimeout(r,3000)})}
+async function next(){
+ const id=++round;open=false;clearTimeout(timer);
+ $('who').hidden=true;$('heard').textContent='';$('disc').className='';$('disc').style.backgroundImage='';
+ await player.pause();
+ if(!queue.length){const[a,b]=players;$('msg').textContent=a.score===b.score?'Égalité !':(a.score>b.score?a:b).name+' mène la partie !';return}
+ $('msg').textContent='Prochain titre !';await say('Prochain titre !');
+ if(id!==round)return;
+ const [q,ans]=queue.pop().split('>');
+ try{
+  const t=(await search(q)).find(x=>x.preview&&!/karaok|tribute|made famous/i.test(x.title+x.artist.name));
+  if(id!==round)return;
+  if(!t){err('Titre introuvable, passé.');return next()}
+  err('');cur={t,answers:ans.split('/')};
+  audio.src=t.preview;audio.volume=.45;
+  await audio.play();
+  if(id!==round)return;
+  open=true;$('msg').textContent='Qui est-ce ?';$('disc').className='spin';
+  $('buzzBtns').hidden=!$('buzz').checked;
+  timer=setTimeout(()=>reveal(null),30000);
+ }catch(e){err(e.message)}
+}
+async function reveal(p){
+ const id=round;open=false;clearTimeout(timer);$('who').hidden=$('buzzBtns').hidden=true;
+ if(p!=null){players[p].score++;$('s'+p).textContent=players[p].score}
+ $('dz').href=cur.t.link;$('disc').className='';$('disc').style.backgroundImage=`url(${cur.t.album.cover_medium})`;
+ $('msg').textContent=(p!=null?'Point pour '+players[p].name+' ! ':'')+cur.answers[0]+' ('+cur.t.title+', '+cur.t.artist.name+')';
+ await sleep(3500);if(id===round)next();
+}
+let buzzed=null;
+async function buzz(p){
+ if(!open||buzzed!=null||!$('buzz').checked)return;
+ buzzed=p;clearTimeout(timer);await player.pause();$('msg').textContent=players[p].name+', à toi !';
+ const id=round;await sleep(5000);
+ if(buzzed===p&&id===round&&open){$('msg').textContent='Raté, on reprend.';player.resume();timer=setTimeout(()=>reveal(null),15000)}
+ buzzed=null;
+}
+onkeydown=e=>{if(e.key==='a')buzz(0);if(e.key==='l')buzz(1)};
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>buzz(+b.dataset.b));
+function correct(){
+ const p=$('buzz').checked?buzzed:whoSpoke();buzzed=null;
+ open=false;clearTimeout(timer);
+ if(p!=null)return reveal(p);
+ player.pause();$('msg').textContent='Bonne réponse !';$('who').hidden=false;
+}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>reveal(+b.dataset.p));
+function game(alts){
+ if(!open||($('buzz').checked&&buzzed==null))return;
+ $('heard').textContent='Entendu : '+alts[0];
+ if(alts.some(a=>cur.answers.some(x=>match(a,x))))correct();
+}
+$('ok').onclick=()=>{if(open){open=false;clearTimeout(timer);player.pause();$('who').hidden=false;buzzed=null}};
+$('skip').onclick=()=>{if(open){buzzed=null;reveal(null)}};
+$('back').onclick=()=>{round++;open=false;clearTimeout(timer);player.pause();menu()};
+
+$('start').onclick=async()=>{
+ if(!SR)return err('Ouvre cette page dans Google Chrome sur ordinateur.');
+ try{
+  $('start').disabled=true;await mic();listen();enroll();
+  const old=$('eOk').onclick;$('eOk').onclick=()=>{old();if(players.length===2)onHeard=game};
+ }catch(e){$('start').disabled=false;err('Micro indisponible : autorise-le puis réessaie.')}
+};
+</script></body></html>
